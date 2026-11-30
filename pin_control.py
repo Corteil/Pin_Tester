@@ -1,4 +1,4 @@
-# Shared, USB/REPL-callable pin control logic for the Hexi-GFX
+# Shared, USB/REPL-callable pin control logic for the HDMI-hextension
 # wiring-continuity tests. Import this directly from a raw `mpremote exec`
 # call to drive/read hexpansion port pins WITHOUT needing the Pin Tester
 # app's own UI, a running scheduler, or any physical button presses, e.g.:

@@ -1,12 +1,12 @@
 # Pin Tester
 
 A Tildagon badge app for testing hexpansion port pin wiring/continuity, independent of any
-SPI/I2C driver or protocol. Built while debugging the [Hexi-GFX HDMI mirror
-project](https://github.com/Corteil/rp2350-hdmi-hexpansion) after needing a way to confirm
+SPI/I2C driver or protocol. Built while debugging the [HDMI-hextension HDMI mirror
+project](https://github.com/Corteil/tildagon-HDMI-hextension) after needing a way to confirm
 that a given hexpansion port's wires actually reach the far end, without any protocol-level
 assumptions getting in the way.
 
-**Companion app:** [Pin Tester Companion](https://github.com/Corteil/Pin_Tester_Companion) is a
+**Companion app:** [Pin Tester Companion](https://github.com/Corteil/tildagon-pin-tester-companion) is a
 desktop GUI and command-line tool for this app -- plug the badge into a computer over USB and
 drive, inspect and probe the pins from there (live levels, PWM / LED / analog controls, the
 hexpansion's EEPROM and I2C details). It uses the remote protocol described below.
@@ -127,7 +127,7 @@ button-event level), so no extra setup is needed there.
 Two ways, depending on whether the app needs to keep running live on screen or not.
 
 For live control the easiest route is the
-[Pin Tester Companion](https://github.com/Corteil/Pin_Tester_Companion) (GUI and command line); it
+[Pin Tester Companion](https://github.com/Corteil/tildagon-pin-tester-companion) (GUI and command line); it
 speaks the protocol below and needs this app at version 4 or newer.
 
 ### One-shot, app doesn't need to be running
@@ -190,8 +190,8 @@ launcher menu.
 ## Known limitations
 
 The hexpansion connector's dedicated `HEXP_DET` presence-detect line (pulled up on the badge,
-tied to GND by a real hexpansion PCB on insertion -- see the [Hexi-GFX
-README](https://github.com/Corteil/rp2350-hdmi-hexpansion)'s own pinout section) is **not** a
+tied to GND by a real hexpansion PCB on insertion -- see the [HDMI-hextension
+README](https://github.com/Corteil/tildagon-HDMI-hextension)'s own pinout section) is **not** a
 pin on the port, so it isn't testable like the HS/LS pins -- but the badge does expose it:
 `system.hexpansion.app` reads it from six expander pins, `ePin(tildagonos.EPIN_ND_A..F)` for
 ports 1-6, where `.value() == 0` means a hexpansion is plugged in. This app reads those to decide

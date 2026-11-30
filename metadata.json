@@ -2,6 +2,6 @@
     "name": "Pin Tester",
     "category": "Apps",
     "author": "Corteil",
-    "description": "Check hexpansion pin wiring: inspect, read, drive, PWM, LED, analog. Companion app: github.com/Corteil/Pin_Tester_Companion",
+    "description": "Check hexpansion pin wiring: inspect, read, drive, PWM, LED, analog. Companion app: github.com/Corteil/tildagon-pin-tester-companion",
     "version": "5"
 }

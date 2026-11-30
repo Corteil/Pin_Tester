@@ -1,6 +1,6 @@
 # Hexpansion Pin Tester -- a small diagnostic app for checking wiring
 # continuity on a badge hexpansion port, independent of any SPI/I2C driver
-# or protocol. Built for the Hexi-GFX HDMI mirror project after a
+# or protocol. Built for the HDMI-hextension HDMI mirror project after a
 # protocol-agnostic RP2350-side GPIO snoop needed to confirm continuity on
 # each of a port's pins. Covers all 9 pins a hexpansion port exposes: the
 # 4 high-speed ones (HS_F..HS_I, aka MOSI/SCK/CS/DC) and the 5 low-speed/
