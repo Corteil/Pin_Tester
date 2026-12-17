@@ -240,6 +240,7 @@ PWM_DEFAULT_FREQ_IDX = 6   # 1kHz
 PWM_DEFAULT_DUTY = 50      # percent
 PWM_FIELD_FREQ = 0
 PWM_FIELD_DUTY = 1
+PWM_FIELD_RUN = 2   # the output line: UP = on, DOWN = off
 # Hold-to-repeat for UP/DOWN in the LED modes.
 RESET_CONFIRM_MS = 3000  # window for the second F press that confirms a pin reset
 ANALOG_POLL_MS = 100     # how often ANALOG pins are sampled
@@ -352,6 +353,9 @@ class PinTesterApp(app.App):
         self.pwm_freq_idx = [PWM_DEFAULT_FREQ_IDX] * NUM_PINS
         self.pwm_duty = [PWM_DEFAULT_DUTY] * NUM_PINS
         self.pwm_field = [PWM_FIELD_FREQ] * NUM_PINS
+        # PWM running? Picked with CONFIRM it starts off (pin left an undriven
+        # input) until UP on the output line; remote SET ... PWM starts it.
+        self.pwm_run = [False] * NUM_PINS
         # per-pin blink (OUTPUT: AUTO) timing: high / low milliseconds, when
         # the cycle started, the level currently written, and a toggle count
         self.blink_hi = [BLINK_DEFAULT_MS] * NUM_PINS
@@ -542,6 +546,11 @@ class PinTesterApp(app.App):
                 self.blink_level[i] = 1
                 self.blink_toggles[i] = 0
                 self.live_levels[i] = 1
+            elif mode == PIN_MODE_PWM and not self.pwm_run[i]:
+                if PIN_INFO[i][2] != "hs":
+                    raise ValueError("PWM mode is HS pins only")
+                pin.init(pin.IN)  # stopped: nothing driven
+                self.live_levels[i] = None
             elif mode == PIN_MODE_PWM:
                 if PIN_INFO[i][2] != "hs" or PWM is None:
                     raise ValueError("PWM mode is HS pins only")
@@ -793,7 +802,15 @@ class PinTesterApp(app.App):
                 except Exception:
                     pass
 
+    def _pwm_set_run(self, i, on):
+        if self.pwm_run[i] != on:
+            self.pwm_run[i] = on
+            self._apply_mode(i, PIN_MODE_PWM, user=True)
+
     def _pwm_adjust(self, i, direction):
+        if self.pwm_field[i] == PWM_FIELD_RUN:
+            self._pwm_set_run(i, direction > 0)
+            return
         if self.pwm_field[i] == PWM_FIELD_FREQ:
             self.pwm_freq_idx[i] = max(0, min(len(PWM_FREQS) - 1, self.pwm_freq_idx[i] + direction))
         else:
@@ -802,6 +819,8 @@ class PinTesterApp(app.App):
 
     def _pwm_push(self, i):
         # Push pin i's stored frequency/duty into its running PWM.
+        if self.pwm_objs[i] is None:
+            return  # stopped: the values are kept for when it starts
         try:
             self.pwm_objs[i].freq(PWM_FREQS[self.pwm_freq_idx[i]])
             self.pwm_objs[i].duty_u16(self.pwm_duty[i] * 65535 // 100)
@@ -914,6 +933,7 @@ class PinTesterApp(app.App):
             elif mode == PIN_MODE_PWM:
                 fields.append("freq={}".format(PWM_FREQS[self.pwm_freq_idx[i]]))
                 fields.append("duty={}".format(self.pwm_duty[i]))
+                fields.append("run={}".format(int(self.pwm_objs[i] is not None)))
             elif mode == PIN_MODE_OUTPUT_AUTO:
                 fields.append("hi={}".format(self.blink_hi[i]))
                 fields.append("lo={}".format(self.blink_lo[i]))
@@ -1076,7 +1096,10 @@ class PinTesterApp(app.App):
                                 LED_PERIOD_MAX_MS, n * 100))
                             if len(parts) >= 5:
                                 self.led_level[i] = max(0, min(100, int(parts[4])))
-                    if self.pin_modes[i] == target and target == PIN_MODE_PWM:
+                    if target == PIN_MODE_PWM and not self.pwm_run[i]:
+                        self.pwm_run[i] = True   # a remote SET ... PWM means run it
+                        self._apply_mode(i, target)
+                    elif self.pin_modes[i] == target and target == PIN_MODE_PWM:
                         self.pin_user_set[i] = True
                         self._pwm_push(i)  # already running: update in place
                     elif self.pin_modes[i] == target and target in LED_FAMILY:
@@ -1147,7 +1170,7 @@ class PinTesterApp(app.App):
                     else:
                         self.reset_armed_until = time.ticks_add(now, RESET_CONFIRM_MS)
                 elif 0 <= self.nav < NUM_PINS and self.pin_modes[self.nav] == PIN_MODE_PWM:
-                    self.pwm_field[self.nav] = 1 - self.pwm_field[self.nav]
+                    self.pwm_field[self.nav] = (self.pwm_field[self.nav] + 1) % 3
                 elif 0 <= self.nav < NUM_PINS and self.pin_modes[self.nav] == PIN_MODE_OUTPUT_AUTO:
                     self.blink_field[self.nav] = (self.blink_field[self.nav] + 1) % 3
                 elif 0 <= self.nav < NUM_PINS and self.pin_modes[self.nav] in LED_FAMILY:
@@ -1221,6 +1244,7 @@ class PinTesterApp(app.App):
                 elif self.pin_modes[i] in INPUT_FAMILY and not self.out_pending[i]:
                     self.out_pending[i] = True
                 elif self.pin_modes[i] in OUTPUT_FAMILY or self.out_pending[i]:
+                    self.pwm_run[i] = False   # PWM starts stopped too
                     self._apply_mode(i, PIN_MODE_LED_OFF if PIN_INFO[i][2] == "ls" else PIN_MODE_PWM)
                 elif self.pin_modes[i] == PIN_MODE_PWM and self._adc_capable(i):
                     self._apply_mode(i, PIN_MODE_ANALOG)
@@ -1306,7 +1330,7 @@ class PinTesterApp(app.App):
             elif mode in (PIN_MODE_OUTPUT_OFF, PIN_MODE_OUTPUT_ON):
                 self.live_levels[i] = 0 if mode == PIN_MODE_OUTPUT_OFF else 1
             elif mode == PIN_MODE_PWM:
-                self.live_levels[i] = self.pwm_duty[i]
+                self.live_levels[i] = self.pwm_duty[i] if self.pwm_objs[i] is not None else None
             elif mode in LED_FAMILY:
                 pin = self._ensure_pin(i)
                 if pin is None:
@@ -1367,6 +1391,8 @@ class PinTesterApp(app.App):
             is_output = self.pin_modes[i] in OUTPUT_FAMILY
             if self.pin_modes[i] == PIN_MODE_INSPECT:
                 level_text, level = self._inspect_short(i)
+            elif self.pin_modes[i] == PIN_MODE_PWM and self.pwm_objs[i] is None:
+                level_text = "OFF"
             elif level is None:
                 level_text = "?"
             elif self.pin_modes[i] == PIN_MODE_ANALOG:
@@ -1461,6 +1487,8 @@ class PinTesterApp(app.App):
         if mode in LED_FAMILY:
             return "U/D:val F:mode C:swap"
         if mode == PIN_MODE_PWM:
+            if self.pwm_field[self.nav] == PWM_FIELD_RUN:
+                return "U:on D:off F:field C:swap"
             return "U/D:val F:field C:swap"
         if self.out_pending[self.nav]:
             return "U:ON D:OFF C:swap"
@@ -1629,7 +1657,8 @@ class PinTesterApp(app.App):
                 lines = []
                 for n, (label, value) in enumerate((
                         ("freq", self._fmt_freq(PWM_FREQS[self.pwm_freq_idx[i]])),
-                        ("duty", "{}%".format(self.pwm_duty[i])))):
+                        ("duty", "{}%".format(self.pwm_duty[i])),
+                        ("output", "ON" if self.pwm_objs[i] is not None else "OFF"))):
                     active = n == self.pwm_field[i]
                     lines.append(("{} {} = {}".format(">" if active else " ", label, value),
                                   "", None, (1, 1, 0.3) if active else (0.8, 0.8, 0.8)))
