@@ -43,13 +43,17 @@ Per-pin modes:
 - **LATCHED** -- like INPUT, but also remembers whether the pin has ever been seen HIGH
   and/or LOW since you last reset it -- catches a brief pulse you'd otherwise have to be
   watching at exactly the right moment to see.
-- **OUTPUT: OFF / ON** -- drive the pin to a fixed level.
+- **OUTPUT: OFF / ON** -- drive the pin to a fixed level. CONFIRM never drives a pin: it first
+  shows **OUTPUT: --** ("not driven yet", the pin still an input showing the line's level), then
+  **UP** picks ON or **DOWN** picks OFF. UP/DOWN then step OFF <-> ON <-> AUTO in a line, with no wrap,
+  so DOWN from OFF never starts a blink.
 - **OUTPUT: AUTO** -- auto-blink the pin so a toggle counter or multimeter on the far end of the wire
   can confirm continuity without needing precise button timing. Defaults to ~2Hz (250 ms high,
-  250 ms low). Set the high and low times per pin on the badge -- **F** picks high or low (marked
-  `>`), **UP/DOWN** change it (10 ms a press; holding for a second or more speeds up; limited to
+  250 ms low). Set the high and low times per pin on the badge -- **F** picks high, low or mode
+  (marked `>`), **UP/DOWN** change it (10 ms a press; holding for a second or more speeds up; limited to
   250 ms - 10 s) -- or remotely from the companion app / `SET <pin> AUTO <hi_ms> <lo_ms>`. While in
-  AUTO, UP/DOWN edit the times instead of cycling modes; CONFIRM moves on to the next family. Timing comes from the clock (not from counting screen frames),
+  AUTO, UP/DOWN edit the times; with **mode** picked, DOWN goes back to OUTPUT: ON. CONFIRM moves on
+  to the next family. Timing comes from the clock (not from counting screen frames),
   but the badge's screen redraw blocks everything for most of each ~180 ms frame, so it's only
   accurate from about 250 ms per phase (measured: 250/250 ms hits 99-102% of the expected edges,
   100/100 ms 0-21%, 20/20 ms 11-14%). For fast square waves on an HS pin use PWM mode.
@@ -103,12 +107,13 @@ Works on any badge/frontboard:
 | Button | Action |
 |---|---|
 | LEFT / RIGHT | Move between tiles: STATUS, PORT, I2C, then the LS pins (LS_A-LS_E), then the HS pins (HS_F-HS_I). **Hold** to jump a whole section at a time: home -> LS pins -> HS pins |
-| UP / DOWN (on PORT or STATUS tile) | Change the hexpansion port (1-6) -- hands every pin back (anything we took over is released to INPUT, then all pins return to read-only INSPECT), since it's a different physical connector |
+| UP / DOWN (on PORT tile) | Change the hexpansion port (1-6) -- hands every pin back (anything we took over is released to INPUT, then all pins return to read-only INSPECT), since it's a different physical connector |
 | UP / DOWN (on I2C tile) | Toggle between the compact address list and a full-list view (when there are more addresses than fit compactly) |
+| UP / DOWN (on STATUS tile) | Nothing: changing the port hands every pin back, so it's only on the PORT tile |
 | CONFIRM (on STATUS tile) | Toggle "Remote: ON/OFF" (see below) |
-| CONFIRM (on a pin tile) | Cycle that pin's family: INSPECT (read-only) -> INPUT/LATCHED -> OUTPUT (OFF/ON/AUTO) -> LED (LS pins) or PWM (HS pins) -> back to INSPECT |
-| UP / DOWN (on a pin tile) | Within INPUT family: toggle INPUT <-> LATCHED. Within OUTPUT family: cycle OFF -> ON -> AUTO (once in AUTO they edit the blink times: F picks high/low). Within LED family: brightness (OFF/ON) or breathe cycle time. F short press cycles LED OFF/ON/BREATHE |
-| CANCEL, short press | On the STATUS tile: hand every pin back: anything we took over is released to INPUT, then all pins return to read-only INSPECT (also clears LED and PWM settings) -- the first press only asks "Reset all pins?", press F again within 3s to confirm, any other button cancels. On a pin tile: reset that pin's LATCHED indicator (or cycle LED OFF/ON/BREATHE in an LED mode) |
+| CONFIRM (on a pin tile) | Cycle that pin's family: INSPECT (read-only) -> INPUT/LATCHED -> OUTPUT: -- (not driven until UP/DOWN) -> LED (LS pins) or PWM (HS pins) -> back to INSPECT |
+| UP / DOWN (on a pin tile) | Within INPUT family: toggle INPUT <-> LATCHED. On OUTPUT: --, UP = ON, DOWN = OFF. Within OUTPUT family: OFF <-> ON <-> AUTO, no wrap (in AUTO they edit the blink times: F picks high, low or mode; DOWN on mode = back to ON). Within LED family: brightness (OFF/ON) or breathe cycle time. F short press cycles LED OFF/ON/BREATHE |
+| CANCEL, short press | On the STATUS tile: hand every pin back: anything we took over is released to INPUT, then all pins return to read-only INSPECT (also clears LED and PWM settings) -- the first press only asks "Reset all pins?", press F again within 3s to confirm, any other button cancels. On a pin tile: reset that pin's LATCHED indicators (seen high and seen low) (or cycle LED OFF/ON/BREATHE in an LED mode) |
 | CANCEL, held | Exit the app |
 
 Joystick bonus (2026 frontboard only -- harmless no-ops on other hardware):
