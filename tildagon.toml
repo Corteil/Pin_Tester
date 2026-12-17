@@ -24,4 +24,4 @@ url = "https://github.com/Corteil/Pin_Tester"
 description = "Check hexpansion pin wiring: inspect, read, drive, PWM, LED, analog. Companion app: github.com/Corteil/tildagon-pin-tester-companion"
 
 # Version number of your app.  Must be an integer!
-version = "5"
+version = "6"
