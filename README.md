@@ -80,8 +80,10 @@ that), then each pin in turn.
 
 - **PWM** (HS pins only) -- real ESP32 hardware PWM on the pin, 10 Hz to 100 kHz in 1-2-5 steps
   and duty 0-100% in 1% steps (the firmware can't generate below 10 Hz). CONFIRM cycles
-  INSPECT -> INPUT -> OUTPUT -> PWM, F switches between editing frequency and duty, UP/DOWN changes the
-  field being edited (auto-repeating while held). Starts at 1 kHz / 50%. Each pin keeps its own
+  INSPECT -> INPUT -> OUTPUT -> PWM, F steps frequency -> duty -> output (marked `>`), UP/DOWN change
+  the field being edited (auto-repeating while held); on **output**, UP starts the PWM and DOWN stops
+  it. Picked with CONFIRM it starts **off** (the pin an undriven input), so frequency and duty can be
+  set first; the remote `SET <pin> PWM` starts it at once. Defaults 1 kHz / 50%. Each pin keeps its own
   PWM settings and runs independently. The LS pins can't do this (the expander only has
   fixed-frequency LED dimming) -- use their LED modes instead.
 
